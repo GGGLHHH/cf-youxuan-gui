@@ -18,6 +18,7 @@ tokio = { version = "1", features = ["rt", "net", "time", "io-util"] }
 russh = "0.66"
 keyring = "4"
 percent-encoding = "2"
+aws-lc-rs = "1"
 rcgen = { version = "0.14", default-features = false, features = ["aws_lc_rs", "pem"] }
 
 [lints]

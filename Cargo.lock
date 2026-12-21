@@ -1153,7 +1153,7 @@ dependencies = [
 
 [[package]]
 name = "cf-youxuan"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async-channel",
  "dirs 7.0.0",
@@ -10085,8 +10085,9 @@ dependencies = [
 
 [[package]]
 name = "yx-adapters"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
+ "aws-lc-rs",
  "dirs 7.0.0",
  "keyring",
  "md-5",
@@ -10105,7 +10106,7 @@ dependencies = [
 
 [[package]]
 name = "yx-core"
-version = "0.1.0"
+version = "0.2.0"
 
 [[package]]
 name = "zbus"

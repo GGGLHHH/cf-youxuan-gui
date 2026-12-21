@@ -46,6 +46,9 @@ plutil -lint "${BUNDLE}/Contents/Info.plist"
 codesign --force --deep --sign - "${BUNDLE}"
 codesign --verify --deep --strict "${BUNDLE}"
 
+# 软件内升级用的压缩包;ditto 保留签名和权限
+ditto -c -k --keepParent "${BUNDLE}" "dist/${APP_NAME}-${VERSION}.app.zip"
+
 mkdir -p dist/dmg-root
 cp -R "${BUNDLE}" dist/dmg-root/
 ln -s /Applications dist/dmg-root/Applications

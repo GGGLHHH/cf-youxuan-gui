@@ -27,10 +27,12 @@ use gpui_kit::{
     ParentElement as _, Render, ScrollHandle, SharedString, StatefulInteractiveElement as _,
     Styled as _, Subscription, Task, WeakEntity, Window, div, px,
 };
-use yx_adapters::{AppSettings, CloudflareClient, FileStateStore, KeyringSecretStore};
+use yx_adapters::{
+    AppSettings, CloudflareClient, FileStateStore, GithubUpdates, KeyringSecretStore,
+};
 use yx_core::{
     AddRequest, CloudflareApi as _, HostKind, HostName, HostOutcome, Line, MediaUrl, PanelChoice,
-    ProxyAddress, RecordType, SecretStore as _, SiteChoice, StateStore as _,
+    ProxyAddress, RecordType, Release, SecretStore as _, SiteChoice, StateStore as _,
 };
 
 use crate::gui_ui::{UiEvent, WaitProgress};
@@ -102,6 +104,11 @@ pub struct MainView {
     edit_proxy: Entity<InputState>,
     edit_url: Entity<InputState>,
     edit_error: Option<String>,
+    /// 启动时查到的新版本。
+    update: Option<Release>,
+    /// 正在下载、安装新版本。
+    updating: bool,
+    _update_task: Option<Task<()>>,
     _receiver: Task<()>,
     _subscriptions: Vec<Subscription>,
 }
@@ -217,6 +224,9 @@ impl MainView {
                 .new(|cx| InputState::new(window, cx).placeholder("网站名称；填「新建」则新建")),
             edit_url: cx.new(|cx| InputState::new(window, cx).placeholder("https://…")),
             edit_error: None,
+            update: None,
+            updating: false,
+            _update_task: None,
             _receiver: receiver_task,
             _subscriptions: subscriptions,
         };
@@ -240,6 +250,7 @@ impl MainView {
         } else {
             view.page = Page::Settings;
         }
+        view.check_update(window, cx);
         view
     }
 
@@ -1138,6 +1149,100 @@ impl MainView {
         }
     }
 
+    // ------------------------------------------------------------ 升级
+
+    fn check_update(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let task = cx
+            .background_spawn(async { GithubUpdates::new().newer_than(env!("CARGO_PKG_VERSION")) });
+        self._update_task = Some(cx.spawn_in(window, async move |this, cx| {
+            // 没网、被限流就当没有新版,不打扰
+            if let Ok(Some(release)) = task.await {
+                let _ = this.update(cx, |view, cx| {
+                    view.update = Some(release);
+                    cx.notify();
+                });
+            }
+        }));
+    }
+
+    fn confirm_update(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(release) = &self.update else {
+            return;
+        };
+        let title = format!("升级到 {}？", release.version);
+        let view = cx.entity().downgrade();
+        window.open_alert_dialog(cx, move |alert, _, _| {
+            let view = view.clone();
+            alert
+                .title(title.clone())
+                .description("下载完自动重启。")
+                .confirm()
+                .ok_text("升级")
+                .cancel_text("取消")
+                .on_ok(move |_, window, cx| {
+                    let _ = view.update(cx, |view, cx| view.run_update(window, cx));
+                    true
+                })
+        });
+    }
+
+    fn run_update(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(release) = self.update.clone() else {
+            return;
+        };
+        self.updating = true;
+        cx.notify();
+        let task = cx.background_spawn(async move {
+            let bytes = GithubUpdates::new().download(&release)?;
+            yx_adapters::install(&bytes)
+        });
+        self._update_task = Some(cx.spawn_in(window, async move |this, cx| {
+            let result = task.await;
+            let _ = this.update_in(cx, |view, window, cx| match result {
+                Ok(path) => {
+                    cx.set_restart_path(path);
+                    cx.restart();
+                }
+                Err(error) => {
+                    view.updating = false;
+                    window.push_notification(Notification::error(error.to_string()), cx);
+                    cx.notify();
+                }
+            });
+        }));
+    }
+
+    fn update_button(&self, cx: &mut Context<Self>) -> Option<impl IntoElement> {
+        let release = self.update.as_ref()?;
+        let page = release.page.clone();
+        Some(
+            h_flex()
+                .gap_1()
+                .child(
+                    Button::new("update")
+                        .primary()
+                        .small()
+                        .label(if self.updating {
+                            "下载中…".to_owned()
+                        } else {
+                            format!("升级到 {}", release.version)
+                        })
+                        .loading(self.updating)
+                        .disabled(self.updating || self.running.is_some())
+                        .on_click(
+                            cx.listener(|this, _, window, cx| this.confirm_update(window, cx)),
+                        ),
+                )
+                .child(
+                    Button::new("update-notes")
+                        .ghost()
+                        .small()
+                        .label("更新内容")
+                        .on_click(move |_, _, cx| cx.open_url(&page)),
+                ),
+        )
+    }
+
     // ------------------------------------------------------------ 画面
 
     fn header(&self, cx: &mut Context<Self>) -> impl IntoElement {
@@ -1176,6 +1281,7 @@ impl MainView {
                     )),
             )
             .child(div().flex_1())
+            .children(self.update_button(cx))
             .child(
                 TabBar::new("pages")
                     .segmented()

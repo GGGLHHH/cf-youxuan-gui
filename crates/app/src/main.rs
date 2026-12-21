@@ -21,6 +21,7 @@ use yx_adapters::FileStateStore;
 use crate::main_view::MainView;
 
 fn main() {
+    yx_adapters::clean_leftovers();
     gpui_kit::application().with_assets(Assets).run(|cx| {
         gpui_kit::init(cx);
         // 测试时用 CF_YOUXUAN_DATA 指定一个临时文件夹,不碰真正的设置

@@ -57,11 +57,15 @@ jobs:
       - run: cargo build --release --locked -p cf-youxuan --target x86_64-apple-darwin
       - run: bash packaging/macos/make-dmg.sh
       # 附件名只用 ASCII:GitHub 会把中文文件名吃掉;装进 DMG 的 App 还是叫「CF优选工具」
-      - run: mv dist/*.dmg "dist/cf-youxuan-${{ needs.version.outputs.version }}-macos-universal.dmg"
+      - run: |
+          mv dist/*.dmg "dist/cf-youxuan-${{ needs.version.outputs.version }}-macos-universal.dmg"
+          mv dist/*.app.zip "dist/cf-youxuan-${{ needs.version.outputs.version }}-macos-universal.app.zip"
       - uses: actions/upload-artifact@v4
         with:
           name: macos
-          path: dist/*.dmg
+          path: |
+            dist/*.dmg
+            dist/*.app.zip
           if-no-files-found: error
 
   release:
@@ -71,10 +75,27 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           path: dist
           merge-multiple: true
+      # 软件内升级只装签名对得上的附件;公钥在 packaging/update-public-key.pem,也编进了程序
+      - name: sign
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: |
+          if [[ -z "$UPDATE_SIGNING_KEY" ]]; then
+            echo "::error::缺少 UPDATE_SIGNING_KEY,发出去的版本没法在软件里升级"
+            exit 1
+          fi
+          key="$RUNNER_TEMP/update-key.der"
+          echo "$UPDATE_SIGNING_KEY" | base64 -d > "$key"
+          for file in dist/*; do
+            openssl pkeyutl -sign -keyform DER -inkey "$key" -rawin -in "$file" -out "$file.sig"
+            openssl pkeyutl -verify -pubin -inkey packaging/update-public-key.pem -rawin -in "$file" -sigfile "$file.sig"
+          done
+          rm -f "$key"
       # 建成草稿:看过附件再手动发布
       - run: gh release create "$GITHUB_REF_NAME" dist/* --draft --title "$GITHUB_REF_NAME" --generate-notes --repo "$GITHUB_REPOSITORY"
         env:

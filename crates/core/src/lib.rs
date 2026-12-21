@@ -25,6 +25,7 @@ mod secret_store;
 mod site_choice;
 mod state_store;
 mod ui;
+mod update;
 mod waf_rule;
 mod zone;
 
@@ -57,5 +58,6 @@ pub use secret_store::{InMemorySecretStore, SecretStore, SecretStoreError};
 pub use site_choice::SiteChoice;
 pub use state_store::{StateStore, StoreError};
 pub use ui::Ui;
+pub use update::{InvalidVersion, Release, ReleaseAsset, Version};
 pub use waf_rule::{Ruleset, WafRule};
 pub use zone::Zone;
