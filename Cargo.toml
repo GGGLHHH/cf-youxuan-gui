@@ -1,0 +1,64 @@
+[workspace]
+resolver = "3"
+members = ["crates/core", "crates/adapters", "crates/app"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+
+[profile.release]
+strip = true
+lto = "thin"
+codegen-units = 4
+
+# >>> rust-style-kit (app):由 rust-style-kit 的 apply.sh 生成,别手改,改了会被覆盖
+# 每条上面写了守的是什么。出处:Google Rust 风格指南 https://google.github.io/styleguide/rustguide.html(标「另加」的不是指南的)。
+# 项目自己要加的 clippy lint 写在本段结束标记的下一行(还在同一张表里)。
+[workspace.lints.rust]
+# 没有安全的写法才用 unsafe。真要用:那个模块上写 #![expect(unsafe_code, reason = "…")]。想彻底禁止,在 crate 根写 #![forbid(unsafe_code)]。
+unsafe_code = "warn"
+
+[workspace.lints.clippy]
+# —— 导入和路径 ——
+# 类型、trait 导入后裸用;别的模块的函数写「模块名::函数名」。阈值(最多两段)在 clippy.toml。
+absolute_paths = "warn"
+# 不用 glob 导入(测试模块的 use super::* 不算)。
+wildcard_imports = "warn"
+
+# —— 所有权和签名 ——
+# clone 不能代替借用。
+redundant_clone = "warn"
+implicit_clone = "warn"
+rc_buffer = "warn"
+# 参数收 Option<&T>,不收 &Option<T>(&Vec / &String / &Box 已由 clippy 默认规则守着)。
+ref_option = "warn"
+# 两个以上的 bool 参数改成枚举(阈值在 clippy.toml)。
+fn_params_excessive_bools = "warn"
+# 返回值丢了就是用错的函数加 #[must_use]。
+must_use_candidate = "warn"
+return_self_not_must_use = "warn"
+
+# —— panic ——
+# 不 unwrap(测试放行):能用模式匹配就用;必须 panic 的用 expect("为什么不会发生"),公开函数写 # Panics。
+unwrap_used = "warn"
+missing_panics_doc = "warn"
+# 断言带上说明(#[test] 函数里不要求)。
+missing_assert_message = "warn"
+
+# —— 写法 ——
+# 循环用 for,不用 for_each;拼字符串用 write!,不用 push_str(&format!(..))。
+needless_for_each = "warn"
+format_push_string = "warn"
+# match 只剩一个变体时写出它的名字,不用通配:以后加变体,编译器会指出所有该改的地方。(另加)
+match_wildcard_for_single_variants = "warn"
+# unsafe 块上写 // SAFETY: 说明为什么是对的。
+undocumented_unsafe_blocks = "warn"
+
+# —— 压 lint、占位代码(另加)——
+# 压 lint 用 #[expect(.., reason = "…")]:写明理由,而且问题没了它自己会报出来。
+allow_attributes = "warn"
+allow_attributes_without_reason = "warn"
+dbg_macro = "warn"
+todo = "warn"
+unimplemented = "warn"
+# <<< rust-style-kit

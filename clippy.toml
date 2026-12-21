@@ -1,0 +1,19 @@
+# >>> rust-style-kit (app):由 rust-style-kit 的 apply.sh 生成,别手改,改了会被覆盖
+# 公开函数的签名也查。缺省 true 会放过它们(怕破坏下游),而对外的签名恰恰最该守。
+# 已经发布、暂时不能改签名的库:在冲突的函数上 #[expect(.., reason = "…")]。
+avoid-breaking-exported-api = false
+# 测试里的 unwrap / expect 就是断言。
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+# 路径最多两段:mem::swap、Uuid::new_v4 可以;std::mem::swap、crate::repo::Session 要先 use。
+absolute-paths-max-segments = 2
+# 一个 bool 参数可以,两个起就分不清谁是谁。
+max-fn-params-bools = 1
+disallowed-methods = [
+    # 锁中毒(有人持锁时 panic 过)之后绝不读里面的数据:它可能只改了一半。
+    { path = "std::sync::PoisonError::into_inner", reason = "不读中毒锁里的数据:返回错误或 expect;状态可以丢的,整份换新再 clear_poison" },
+    { path = "std::sync::PoisonError::get_ref", reason = "同 into_inner" },
+    { path = "std::sync::PoisonError::get_mut", reason = "同 into_inner" },
+    { path = "std::panic::catch_unwind", reason = "自己的代码不调它:panic 是 bug,要修;而且 panic=abort 时不起作用" },
+]
+# <<< rust-style-kit

@@ -1,0 +1,5 @@
+# >>> rust-style-kit (app):由 rust-style-kit 的 apply.sh 生成,别手改,改了会被覆盖
+# 稳定版 rustfmt 只支持这一项。指南另外三项要 nightly,用命令行参数带上(见 skill 的 references/setup.md):
+#   cargo +nightly fmt --all -- --config imports_granularity=Module,hex_literal_case=Lower,format_macro_matchers=true
+max_width = 100
+# <<< rust-style-kit

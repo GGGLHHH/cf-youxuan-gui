@@ -1,0 +1,26 @@
+[package]
+name = "cf-youxuan"
+version.workspace = true
+edition.workspace = true
+description = "Cloudflare 单域名优选工具"
+
+[[bin]]
+name = "cf-youxuan"
+path = "src/main.rs"
+
+[dependencies]
+yx-core = { path = "../core" }
+yx-adapters = { path = "../adapters" }
+gpui-kit = "1"
+async-channel = "2"
+dirs = "7"
+
+[build-dependencies]
+embed-resource = "3"
+
+[features]
+# 调试用:GPUI_KIT_DRIVER=stdin 时可以用脚本点界面(只在 debug 构建里生效)
+driver = ["gpui-kit/driver"]
+
+[lints]
+workspace = true

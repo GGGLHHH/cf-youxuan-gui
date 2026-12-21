@@ -1,0 +1,40 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  # 指南要求、但只有 nightly rustfmt 支持的三项(和 justfile 一致)
+  GOOGLE_FMT: imports_granularity=Module,hex_literal_case=Lower,format_macro_matchers=true
+  NIGHTLY: nightly-2026-12-02
+
+jobs:
+  fmt:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup show
+      - run: rustup toolchain install "$NIGHTLY" --profile minimal --component rustfmt
+      - run: cargo fmt --all -- --check
+      - run: cargo +"$NIGHTLY" fmt --all -- --check --config "$GOOGLE_FMT"
+
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-14]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup show
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
+      - run: cargo test --locked --workspace

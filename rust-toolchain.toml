@@ -1,0 +1,4 @@
+# 本机和 CI 用同一个版本,免得新版 clippy 多出的 lint 让 CI 无故变红。升级时改这里。
+[toolchain]
+channel = "1.100.1"
+components = ["rustfmt", "clippy"]
