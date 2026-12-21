@@ -316,6 +316,7 @@ fn install_at(exe: &Path, bytes: &[u8]) -> Result<PathBuf, UpdateError> {
 
 #[cfg(test)]
 mod tests {
+    #[cfg(not(target_os = "macos"))]
     use std::process;
 
     use serde_json::json;
