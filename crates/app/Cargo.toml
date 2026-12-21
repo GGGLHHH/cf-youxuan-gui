@@ -2,6 +2,7 @@
 name = "cf-youxuan"
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 description = "Cloudflare 单域名优选工具"
 
 [[bin]]

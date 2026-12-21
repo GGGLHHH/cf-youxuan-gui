@@ -24,3 +24,7 @@ macOS 的 DMG 用 `packaging/macos/make-dmg.sh` 打包（要在 Mac 上）。推
 - `crates/core`：领域类型、端口和用例，只用标准库
 - `crates/adapters`：Cloudflare API、DNS over HTTPS、1Panel / 宝塔、SSH、钥匙串、本地文件
 - `crates/app`：gpui-kit 界面和组装
+
+## 许可证
+
+[MIT](LICENSE)
